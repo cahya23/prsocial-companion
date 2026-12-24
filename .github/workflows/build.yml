@@ -8,8 +8,28 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
-      - run: |
-          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
-          chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+      - name: Accept SDK licenses
+        run: set -o pipefail; yes | sdkmanager --licenses >/dev/null 2>&1 || true
+      - name: Create Gradle Wrapper
+        run: |
+          mkdir -p gradle/wrapper
+          cat <<'PROP' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          PROP
+          if command -v gradle >/dev/null 2>&1; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          else
+            curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -q gradle.zip -d /tmp/gradle
+            /tmp/gradle/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+      - name: Assemble Debug APK
+        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: prsocial-companion-debug-apk, path: app/build/outputs/apk/debug/*.apk }
