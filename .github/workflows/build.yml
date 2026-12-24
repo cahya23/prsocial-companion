@@ -9,8 +9,7 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
       - run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          if [ ! -f ./gradlew ]; then gradle wrapper --gradle-version 8.7 --distribution-type bin; fi
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
           chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: prsocial-companion-debug-apk, path: app/build/outputs/apk/debug/*.apk }
